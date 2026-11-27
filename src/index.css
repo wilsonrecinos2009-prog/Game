@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Cinzel', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #0c0a0a;
+    color: #d9cfc4;
+    margin: 0;
+    padding: 0;
+    overscroll-behavior: none;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+@keyframes boss-glitch-skew {
+  0%, 100% {
+    transform: translate(0, 0) skewX(0deg);
+  }
+  12% {
+    transform: translate(-2px, 0) skewX(-5deg);
+  }
+  24% {
+    transform: translate(3px, -1px) skewX(6deg);
+  }
+  36% {
+    transform: translate(-1px, 1px) skewX(-2deg);
+  }
+  58% {
+    transform: translate(2px, 0) skewX(4deg);
+  }
+  74% {
+    transform: translate(0, 0) skewX(0deg);
+  }
+}
+
+@keyframes boss-glitch-slice-a {
+  0%, 100% {
+    clip-path: inset(12% 0 68% 0);
+    transform: translate(-3px, -1px);
+  }
+  25% {
+    clip-path: inset(48% 0 28% 0);
+    transform: translate(4px, 1px);
+  }
+  50% {
+    clip-path: inset(68% 0 8% 0);
+    transform: translate(-4px, 0);
+  }
+  75% {
+    clip-path: inset(18% 0 54% 0);
+    transform: translate(3px, -1px);
+  }
+}
+
+@keyframes boss-glitch-slice-b {
+  0%, 100% {
+    clip-path: inset(62% 0 12% 0);
+    transform: translate(3px, 1px);
+  }
+  25% {
+    clip-path: inset(14% 0 64% 0);
+    transform: translate(-4px, 0);
+  }
+  50% {
+    clip-path: inset(34% 0 38% 0);
+    transform: translate(4px, -1px);
+  }
+  75% {
+    clip-path: inset(72% 0 6% 0);
+    transform: translate(-3px, 1px);
+  }
+}
+
+.boss-glitch {
+  position: relative;
+  display: inline-block;
+}
+
+.boss-glitch--active {
+  animation: boss-glitch-skew 0.24s steps(2, end) infinite;
+}
+
+.boss-glitch--active::before,
+.boss-glitch--active::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.boss-glitch--active::before {
+  color: #ff2e43;
+  text-shadow: -2px 0 #ff2e43;
+  animation: boss-glitch-slice-a 0.2s steps(2, end) infinite;
+}
+
+.boss-glitch--active::after {
+  color: #7cd4ff;
+  text-shadow: 2px 0 #7cd4ff;
+  animation: boss-glitch-slice-b 0.18s steps(2, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
