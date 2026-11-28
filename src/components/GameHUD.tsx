@@ -1,4 +1,4 @@
-import { Box, Mic, Music, Pause, Volume2, VolumeX } from 'lucide-react';
+import { Box, Music, Pause, Volume2, VolumeX } from 'lucide-react';
 import { ControlActionId, ControlBindings, formatKeyLabel } from '../game/controls';
 import { HudState, MenuTab } from '../game/types';
 
@@ -24,7 +24,6 @@ interface GameHUDProps {
   onOpenMenu: (tab: MenuTab) => void;
   onOpenSanctuary3D: () => void;
   onOpenMusic: () => void;
-  onOpenVoiceOracle: () => void;
   onToggleMute: () => void;
   onPause: () => void;
   onSkillClick: (idx: number) => void;
@@ -39,7 +38,6 @@ export function GameHUD({
   onOpenMenu,
   onOpenSanctuary3D,
   onOpenMusic,
-  onOpenVoiceOracle,
   onToggleMute,
   onPause,
   onSkillClick,
@@ -328,16 +326,6 @@ export function GameHUD({
           >
             <Music className="w-3.5 h-3.5" />
             <span className="hidden md:inline">Ocarina</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenVoiceOracle}
-            aria-label="Oráculo de voz en vivo"
-            className="min-h-[36px] px-2.5 py-1.5 rounded-lg border border-[#3a4a5a] bg-[#0e141a]/90 hover:border-[#8fb4d0] text-xs font-semibold text-[#bfd8ec] flex items-center gap-1 whitespace-nowrap transition-colors"
-          >
-            <Mic className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Oráculo</span>
           </button>
 
           <button

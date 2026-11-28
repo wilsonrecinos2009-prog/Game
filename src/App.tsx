@@ -13,7 +13,6 @@ import { PauseModal } from './components/PauseModal';
 import { Sanctuary3DView } from './components/Sanctuary3DView';
 import { Theater3DModal } from './components/Theater3DModal';
 import { VictoryModal } from './components/VictoryModal';
-import { VoiceOracleModal } from './components/VoiceOracleModal';
 import type { OcarinaThemeId } from './audio/ocarinaMusic';
 import { loadUnlockedCinematics, unlockCinematicGlobal } from './game3d/cinematics';
 import { SteelFinishId } from './game3d/materials';
@@ -156,7 +155,6 @@ export default function App() {
   const [showSanctuary3D, setShowSanctuary3D] = useState(false);
   const [showTheater3D, setShowTheater3D] = useState(false);
   const [showMusicModal, setShowMusicModal] = useState(false);
-  const [showVoiceOracle, setShowVoiceOracle] = useState(false);
   const [activeCinematic, setActiveCinematic] = useState<CinematicId | null>(null);
   const [unlockedCinematics, setUnlockedCinematics] = useState<CinematicId[]>(() =>
     loadUnlockedCinematics()
@@ -174,8 +172,6 @@ export default function App() {
   showTheater3DRef.current = showTheater3D;
   const showMusicModalRef = useRef(showMusicModal);
   showMusicModalRef.current = showMusicModal;
-  const showVoiceOracleRef = useRef(showVoiceOracle);
-  showVoiceOracleRef.current = showVoiceOracle;
   const activeCinematicRef = useRef<CinematicId | null>(activeCinematic);
   activeCinematicRef.current = activeCinematic;
   const cinematicSourceRef = useRef<'journey' | 'theater' | 'gameplay'>('gameplay');
@@ -272,12 +268,6 @@ export default function App() {
       window.removeEventListener('keydown', unlock);
     };
   }, []);
-
-  // Mute background Ocarina music while conversing with Voice Oracle to avoid mic bleed
-  useEffect(() => {
-    eclipseAudio.setMusicDucked(showVoiceOracle);
-    return () => eclipseAudio.setMusicDucked(false);
-  }, [showVoiceOracle]);
 
   const handleToggleMute = useCallback(() => {
     setMuted((prev) => {
@@ -425,8 +415,7 @@ export default function App() {
         activeCinematicRef.current ||
         showTheater3DRef.current ||
         showSanctuary3DRef.current ||
-        showMusicModalRef.current ||
-        showVoiceOracleRef.current
+        showMusicModalRef.current
       ) {
         if (e.key === 'Escape' && showTheater3DRef.current && !activeCinematicRef.current) {
           e.preventDefault();
@@ -600,10 +589,6 @@ export default function App() {
             if (screenRef.current === 'PLAYING') engineRef.current?.setPaused(true);
             setShowMusicModal(true);
           }}
-          onOpenVoiceOracle={() => {
-            if (screenRef.current === 'PLAYING') engineRef.current?.setPaused(true);
-            setShowVoiceOracle(true);
-          }}
           onToggleMute={handleToggleMute}
           onPause={handlePause}
           onSkillClick={(idx) => engineRef.current?.triggerSkill(idx)}
@@ -632,7 +617,6 @@ export default function App() {
           onOpenSanctuary3D={handleOpenSanctuary3D}
           onOpenTheater3D={handleOpenTheater3D}
           onOpenMusic={() => setShowMusicModal(true)}
-          onOpenVoiceOracle={() => setShowVoiceOracle(true)}
           onStartNew={handleStartNew}
           onContinueSave={handleContinueSave}
         />
@@ -746,20 +730,6 @@ export default function App() {
           }
           onClose={() => {
             setShowMusicModal(false);
-            if (screenRef.current === 'PLAYING') {
-              engineRef.current?.setPaused(false);
-            }
-          }}
-        />
-      )}
-
-      {showVoiceOracle && (
-        <VoiceOracleModal
-          playerName={screen === 'CREATOR' ? creatorConfig.nom.trim() || 'Errante' : hud.nom}
-          zoneName={screen === 'CREATOR' ? 'Santuario Inicial' : hud.zoneName}
-          stigma={screen === 'CREATOR' ? 0 : hud.stigma}
-          onClose={() => {
-            setShowVoiceOracle(false);
             if (screenRef.current === 'PLAYING') {
               engineRef.current?.setPaused(false);
             }

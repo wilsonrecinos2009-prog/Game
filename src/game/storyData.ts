@@ -687,3 +687,209 @@ export function getNpcAmbientRuinBark(
     tone: 'neutral',
   };
 }
+
+export interface RuinTopicItem {
+  id: string;
+  question: string;
+  reply: string;
+}
+
+export function getRuinTopicsForSpeaker(
+  speakerId: NpcDef['id'] | EnemyArchetype,
+  ctx: {
+    playerName: string;
+    playerClass: string;
+    stigma: number;
+    story: StoryFlags;
+    covenantName: string | null;
+    bloodEclipseActive: boolean;
+  }
+): RuinTopicItem[] {
+  const stigmaNote =
+    ctx.stigma >= 75
+      ? 'Tu Estigma arde tan fuerte que apenas distingo tu voz de la del Sol Negro.'
+      : ctx.stigma >= 35
+        ? 'Noto esa cicatriz carmesí latiendo bajo tu armadura.'
+        : 'Tu pulso aún se mantiene limpio frente a las cenizas.';
+  const loreCount = ctx.story.readLore.length;
+  const slainCount = ctx.story.defeatedMiniBosses.length;
+  const weatherTail = ctx.bloodEclipseActive
+    ? ' Además, este Eclipse de Sangre vuelve más feroces a las sombras allá afuera.'
+    : '';
+
+  if (speakerId === 'vael') {
+    return [
+      {
+        id: 'vael_ruins',
+        question: '¿Qué recuerdas de estas ruinas y del Reloj?',
+        reply: `«Cuando el cielo se detuvo, ${ctx.playerName}, los campanarios se quebraron antes que las espadas. El Rey clavó el péndulo en el mediodía para frenar la Peste Gris, pero nos condenó a caminar entre escombros eternos.»`,
+      },
+      {
+        id: 'vael_threat',
+        question: '¿Qué peligro me aguarda más adelante?',
+        reply:
+          slainCount > 0
+            ? `«Ya sobreviviste a ${ctx.story.defeatedMiniBosses.join(', ')}, pero en la Catedral ahogada y las Catacumbas el acero exige parrys precisos.${weatherTail}»`
+            : `«Tras el bosque espera Kael entre mil espadas clavadas; no responde a súplicas, solo al choque limpio del acero y al pogo aéreo sobre su guardia.${weatherTail}»`,
+      },
+      {
+        id: 'vael_stigma',
+        question: '¿Qué sientes en mi Estigma y en mi pacto?',
+        reply: `«${stigmaNote} ${
+          ctx.covenantName
+            ? `El eco del ${ctx.covenantName} te acompaña, pero recuerda que las hogueras y los aliados del Alba aún pueden purificar la corrupción.`
+            : 'Si ofrendas en los Altares de Pacto, vigila lo que entregas a cambio de poder.'
+        }»`,
+      },
+    ];
+  }
+
+  if (speakerId === 'seraphina') {
+    return [
+      {
+        id: 'sera_ruins',
+        question: '¿Por qué clavas tantas espadas en esta colina?',
+        reply: `«Cada hoja guarda el último recuerdo de un compañero que cayó antes de perder el nombre. Llevas descifradas ${loreCount} de 8 crónicas; si reúnes su memoria, el fuego blanco aún tendrá sentido.»`,
+      },
+      {
+        id: 'sera_threat',
+        question: '¿Qué acecha en la Catedral y en las profundidades?',
+        reply: `«Vespera selló los relicarios bajo el agua negra y rompe el aire en vitrales carmesíes cuando se siente acorralada. Usa los muros agrietados del camino para hallar reliquias antes de bajar.${weatherTail}»`,
+      },
+      {
+        id: 'sera_stigma',
+        question: '¿Cómo reacciona tu fuego blanco a mi camino?',
+        reply: `«${stigmaNote} ${
+          ctx.story.humanity >= 1
+            ? 'El yunque canta con claridad cuando te acercas; no pierdas esa compasión frente al Nexo.'
+            : 'Las chispas vacilan al oler ceniza fría en tus manos, guerrero; decide pronto qué clase de futuro buscas.'
+        }»`,
+      },
+    ];
+  }
+
+  if (speakerId === 'cassian') {
+    return [
+      {
+        id: 'cassian_ruins',
+        question: '¿Cómo fue el último día antes del Eclipse?',
+        reply: `«Ordené enterrar a los caídos bajo hierro frío mientras Malakor sellaba el trono. Nadie supo si su sacrificio salvó los restos del reino o si nos convirtió en estatuas de ceniza.»`,
+      },
+      {
+        id: 'cassian_threat',
+        question: '¿Cómo puedo enfrentar al Señor del Eclipse?',
+        reply: `«Malakor cambia de forma conforme se quiebra su armadura y desata ráfagas imposibles de bloquear.${weatherTail} ${
+          loreCount >= 5
+            ? 'Con tantas crónicas descifradas, ya conoces la verdad oculta en su pecho.'
+            : 'Busca las últimas estelas antes de cruzar su umbral.'
+        }»`,
+      },
+      {
+        id: 'cassian_stigma',
+        question: '¿Qué ves ahora en mi Estigma y en mi juramento?',
+        reply: `«${stigmaNote} ${
+          ctx.covenantName
+            ? `Llevas grabado el ${ctx.covenantName}; úsalo con cabeza antes de que el reloj exija otro prisionero.`
+            : `Has llegado hasta la antesala del Nexo como ${ctx.playerClass}: demuestra al fin para qué sobreviviste.`
+        }»`,
+      },
+    ];
+  }
+
+  if (speakerId === 'Kael el Renegado') {
+    return [
+      {
+        id: 'kael_topic_1',
+        question: '¿Por qué sigues protegiendo estas ruinas?',
+        reply:
+          '«Porque alguien debe impedir que los carroñeros saqueen las hojas de quienes sí murieron con honor. Cada espada clavada en esta ceniza vale más que diez coronas del Nexo.»',
+      },
+      {
+        id: 'kael_topic_2',
+        question: '¿Qué ocurrió realmente el día del Eclipse?',
+        reply: `«Vi al cielo congelarse en mitad de una carga real. Desde entonces, ${ctx.playerName}, los cobardes huyeron a esconderse bajo la catedral mientras yo esperaba un verdadero espadachín.»`,
+      },
+      {
+        id: 'kael_topic_3',
+        question: '¿Crees que este mundo merece otro amanecer?',
+        reply: `«${
+          ctx.story.humanity >= 1
+            ? 'En ti aún percibo algo más que acero hambriento. Si logras abatirme en duelo limpio, quizá aún quede alguien digno de ver girar el sol.'
+            : 'No hablo de esperanzas con quienes cargan hierro frío sin convicción. Demuéstralo chocando tu hoja contra la mía.'
+        }»`,
+      },
+    ];
+  }
+
+  if (speakerId === 'Vespera, Dama del Relicario') {
+    return [
+      {
+        id: 'vespera_topic_1',
+        question: '¿Por qué custodias un santuario inundado?',
+        reply:
+          '«El agua negra impide que la Peste Gris consuma las plegarias selladas en los vitrales. Si abro estas puertas sin prueba, cien años de duelo se desharán en polvo.»',
+      },
+      {
+        id: 'vespera_topic_2',
+        question: '¿Qué sabes de las crónicas y del agua negra?',
+        reply:
+          loreCount >= 4
+            ? `«Tus manos ya sostuvieron ${loreCount} estelas antiguas... Sabes entonces que el agua solo refleja la herida abierta del Reloj.»`
+            : '«Apenas has leído unas pocas piedras del camino. El fondo de esta catedral guarda más memoria que todos los vivos juntos.»',
+      },
+      {
+        id: 'vespera_topic_3',
+        question: '¿No deseas liberar por fin estas ruinas?',
+        reply: `«${stigmaNote} Quien quiera liberar el relicario debe resistir primero el filo del vitral roto.»`,
+      },
+    ];
+  }
+
+  if (speakerId === 'Verdugo Silencioso') {
+    return [
+      {
+        id: 'verdugo_topic_1',
+        question: '¿Qué función cumplen estos engranajes bajo el trono?',
+        reply:
+          '«...Sostener el segundo inmóvil. Cada vuelta de bronce retiene la marea abisal fuera de la superficie. Tu pulso irrumpe en el mecanismo...»',
+      },
+      {
+        id: 'verdugo_topic_2',
+        question: '¿Aún queda algo humano bajo esa máscara de hierro?',
+        reply:
+          '«...Nombres borrados. Solo resta la hoja, la cadena y el deber de cortar cualquier mano que intente detener el péndulo...»',
+      },
+      {
+        id: 'verdugo_topic_3',
+        question: '¿Qué ocurre si logro romper tu guardia?',
+        reply: `«...Si el bronce cede ante ${ctx.covenantName ? `tu ${ctx.covenantName}` : 'tu acero'}, el umbral hacia Malakor quedará abierto sin retorno...»`,
+      },
+    ];
+  }
+
+  return [
+    {
+      id: 'malakor_topic_1',
+      question: '¿Por qué detuviste el tiempo condenado al mundo?',
+      reply:
+        '«Porque la Oscuridad Primordial ya devoraba las ciudades antes del anochecer. Preferí clavar el mundo en hierro quieto antes que verlo desaparecer en una sola noche.»',
+    },
+    {
+      id: 'malakor_topic_2',
+      question: '¿Qué piensas de los demás guardianes caídos?',
+      reply:
+        slainCount >= 3
+          ? '«Abatiste a Kael, a Vespera y al Verdugo... Liberaste a mis últimos centinelas de una vigilia insoportable. Ahora solo quedo yo frente al Sol Negro.»'
+          : '«Cada guardián sostuvo un fragmento de esta cárcel rota. Que hayas llegado hasta mi salón prueba que la cerradura empieza a ceder.»',
+    },
+    {
+      id: 'malakor_topic_3',
+      question: '¿Puede existir un amanecer sin desatar el abismo?',
+      reply:
+        loreCount >= 6 && ctx.story.humanity >= 2
+          ? '«Tus actos de compasión y las crónicas reunidas despiertan un eco que creía imposible... Ven entonces, prueba si el Alba y el Eclipse pueden reconciliarse.»'
+          : '«¿Reconciliación? Cien inviernos me enseñaron que el cielo solo entiende el hierro y la sangre. Desenvaina y toma tu decisión.»',
+    },
+  ];
+}
+

@@ -1,6 +1,6 @@
-import { FormEvent, useEffect, useRef, useState } from 'react';
-import { MessageSquare, Send, Swords } from 'lucide-react';
-import { getNpcStigmaTier } from '../game/storyData';
+import { useEffect, useRef, useState } from 'react';
+import { MessageSquare, Swords } from 'lucide-react';
+import { getNpcStigmaTier, getRuinTopicsForSpeaker, RuinTopicItem } from '../game/storyData';
 import { drawNpcSprite } from '../game/sprites';
 import { BossDialogueProfile, NpcDef, StoryFlags } from '../game/types';
 
@@ -135,9 +135,7 @@ export function DialogueModal({
   const [parleyResolved, setParleyResolved] = useState(false);
 
   const [chatHistory, setChatHistory] = useState<DialogueTurn[]>([]);
-  const [chatInput, setChatInput] = useState('');
-  const [chatLoading, setChatLoading] = useState(false);
-  const [chatError, setChatError] = useState<string | null>(null);
+  const [askedTopicIds, setAskedTopicIds] = useState<string[]>([]);
 
   useEffect(() => {
     setReplyText(null);
@@ -145,13 +143,12 @@ export function DialogueModal({
     setSoothed(false);
     setParleyResolved(false);
     setChatHistory([]);
-    setChatInput('');
-    setChatError(null);
+    setAskedTopicIds([]);
   }, [npc?.id, boss?.id, stigma]);
 
   useEffect(() => {
     transcriptEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [chatHistory, chatLoading]);
+  }, [chatHistory]);
 
   const tier = getNpcStigmaTier(currentStigma);
   const npcReaction = npc && tier !== 'serene' ? npc.stigmaReactions[tier] : null;
@@ -244,69 +241,26 @@ export function DialogueModal({
     npc && existingNpcChoice === 'dawn' && currentStigma >= 35 && !soothed && !replyText
   );
 
-  const quickTopics = isBoss
-    ? [
-        '¿Por qué sigues protegiendo estas ruinas?',
-        '¿Qué ocurrió realmente el día del Eclipse?',
-        '¿Crees que este mundo merece otro amanecer?',
-      ]
-    : [
-        '¿Qué recuerdas de estas ruinas y del Reloj?',
-        '¿Qué peligro me aguarda más adelante?',
-        '¿Qué ves en mi Estigma y en mi pacto?',
-      ];
+  const speakerId = npc ? npc.id : boss!.id;
+  const activeZoneLabel = boss ? boss.zoneName : zoneName;
 
-  const sendRuinMessage = async (promptText: string) => {
-    const trimmed = promptText.trim();
-    if (!trimmed || chatLoading) return;
-    setChatError(null);
-    setChatInput('');
+  const ruinTopics = getRuinTopicsForSpeaker(speakerId, {
+    playerName,
+    playerClass,
+    stigma: currentStigma,
+    story,
+    covenantName,
+    bloodEclipseActive,
+  });
 
-    const nextHistory: DialogueTurn[] = [...chatHistory, { role: 'user', text: trimmed }];
-    setChatHistory(nextHistory);
-    setChatLoading(true);
-
-    try {
-      const res = await fetch('/api/dialogue', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          speakerType: isBoss ? 'boss' : 'npc',
-          speakerName,
-          speakerRole,
-          speakerBio,
-          message: trimmed,
-          history: chatHistory.slice(-6),
-          context: {
-            playerName,
-            playerClass,
-            zoneName: boss ? boss.zoneName : zoneName,
-            stigma: currentStigma,
-            humanity: story.humanity,
-            covenant: covenantName,
-            npcChoice: npc ? existingNpcChoice || null : null,
-            defeatedMiniBosses: story.defeatedMiniBosses,
-            readLoreCount: story.readLore.length,
-            bloodEclipseActive,
-          },
-        }),
-      });
-      const data = (await res.json()) as { reply?: string; error?: string };
-      if (!res.ok || !data.reply) {
-        setChatError(data.error || 'No se pudo obtener respuesta en las ruinas.');
-        return;
-      }
-      setChatHistory((prev) => [...prev, { role: 'model', text: data.reply! }]);
-    } catch {
-      setChatError('Error de conexión al intentar conversar en las ruinas.');
-    } finally {
-      setChatLoading(false);
-    }
-  };
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    void sendRuinMessage(chatInput);
+  const handleAskTopic = (topic: RuinTopicItem) => {
+    if (askedTopicIds.includes(topic.id)) return;
+    setAskedTopicIds((prev) => [...prev, topic.id]);
+    setChatHistory((prev) => [
+      ...prev,
+      { role: 'user', text: topic.question },
+      { role: 'model', text: topic.reply },
+    ]);
   };
 
   return (
@@ -327,10 +281,13 @@ export function DialogueModal({
               <span className={attitudeTextColor}>{attitudeLabel}</span>
               <span aria-hidden="true">·</span>
               <span>Estigma {currentStigma}%</span>
+              <span aria-hidden="true">·</span>
+              <span>{activeZoneLabel}</span>
             </div>
             <h2 className="font-display text-2xl font-bold text-[#efe7dd] mt-1">
               {speakerName}
             </h2>
+            <p className="text-xs text-[#9e8d82] mt-1">{speakerBio}</p>
             <p className="text-sm sm:text-base text-[#d9cfc4] leading-relaxed mt-3">
               {bodyText}
             </p>
@@ -345,26 +302,33 @@ export function DialogueModal({
               <span>Conversar en las ruinas</span>
             </span>
             <span className="text-[11px] font-mono text-[#8b7a70]">
-              {isBoss ? 'Parlamento previo al duelo' : 'Pregunta libre sobre el mundo'}
+              {isBoss ? 'Parlamento previo al duelo' : 'Indagar sobre las ruinas'}
             </span>
           </div>
 
           <div className="flex flex-wrap gap-1.5 mb-2.5">
-            {quickTopics.map((topic) => (
-              <button
-                key={topic}
-                type="button"
-                disabled={chatLoading}
-                onClick={() => void sendRuinMessage(topic)}
-                className="px-3 py-1.5 rounded-lg border border-[#322422] bg-[#0e0b0b] hover:border-[#c2a05a] disabled:opacity-50 text-xs text-[#d9cfc4] transition-colors text-left"
-              >
-                {topic}
-              </button>
-            ))}
+            {ruinTopics.map((topic) => {
+              const asked = askedTopicIds.includes(topic.id);
+              return (
+                <button
+                  key={topic.id}
+                  type="button"
+                  disabled={asked}
+                  onClick={() => handleAskTopic(topic)}
+                  className={`px-3 py-1.5 rounded-lg border text-xs transition-colors text-left ${
+                    asked
+                      ? 'border-[#251b1a] bg-[#0b0909] text-[#6f6159] cursor-default'
+                      : 'border-[#322422] bg-[#0e0b0b] hover:border-[#c2a05a] text-[#d9cfc4]'
+                  }`}
+                >
+                  {topic.question}
+                </button>
+              );
+            })}
           </div>
 
-          {(chatHistory.length > 0 || chatLoading || chatError) && (
-            <div className="mb-2.5 max-h-40 overflow-y-auto rounded-xl border border-[#2b201e] bg-[#0d0a0a] p-3 space-y-2.5">
+          {chatHistory.length > 0 && (
+            <div className="max-h-44 overflow-y-auto rounded-xl border border-[#2b201e] bg-[#0d0a0a] p-3 space-y-2.5">
               {chatHistory.map((turn, idx) => (
                 <div key={idx} className="text-xs sm:text-sm leading-relaxed">
                   <span
@@ -377,37 +341,9 @@ export function DialogueModal({
                   <span className="text-[#e2d8ce]">{turn.text}</span>
                 </div>
               ))}
-              {chatLoading && (
-                <p className="text-xs italic text-[#9e8d82]">
-                  {speakerName.split(',')[0]} escucha el viento entre las ruinas...
-                </p>
-              )}
-              {chatError && (
-                <p className="text-xs text-[#ff8484]">{chatError}</p>
-              )}
               <div ref={transcriptEndRef} />
             </div>
           )}
-
-          <form onSubmit={handleSubmit} className="flex items-center gap-2">
-            <input
-              type="text"
-              value={chatInput}
-              onChange={(e) => setChatInput(e.target.value)}
-              disabled={chatLoading}
-              maxLength={240}
-              placeholder={`Habla con ${speakerName.split(',')[0]} sobre estas ruinas...`}
-              className="flex-1 min-w-0 min-h-[40px] rounded-xl border border-[#3a2a28] bg-[#0e0b0b] px-3.5 text-sm text-[#efe7dd] placeholder:text-[#7c6d64] focus:outline-none focus:border-[#c2a05a]"
-            />
-            <button
-              type="submit"
-              disabled={chatLoading || !chatInput.trim()}
-              className="min-h-[40px] px-4 py-2 rounded-xl border border-[#5a4224] bg-[#1d150c] hover:border-[#c2a05a] disabled:opacity-45 text-xs font-semibold text-[#ebd197] flex items-center gap-1.5 whitespace-nowrap transition-colors"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>Hablar</span>
-            </button>
-          </form>
         </div>
 
         {/* Tactical / Moral Choices or Continue */}

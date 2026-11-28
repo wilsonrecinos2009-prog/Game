@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Box, Film, Keyboard, Mic, Music, Volume2, VolumeX } from 'lucide-react';
+import { Box, Film, Keyboard, Music, Volume2, VolumeX } from 'lucide-react';
 import { ControlBindings, formatKeyLabel } from '../game/controls';
 import { drawPlayerSprite, RARITY_WEAPON_COLORS } from '../game/sprites';
 import { ClassId, CreatorConfig } from '../game/types';
 import { ARMAS, CAPA, CLASES, PELO } from '../game/worldData';
+import ECLIPSE_KEY_ART from '../assets/images/eclipse_key_art_1795503658768.jpg';
 
 interface CreatorScreenProps {
   config: CreatorConfig;
@@ -16,12 +17,9 @@ interface CreatorScreenProps {
   onOpenSanctuary3D: () => void;
   onOpenTheater3D: () => void;
   onOpenMusic: () => void;
-  onOpenVoiceOracle: () => void;
   onStartNew: () => void;
   onContinueSave: () => void;
 }
-
-const ECLIPSE_KEY_ART = '/src/assets/images/eclipse_key_art_1795503658768.jpg';
 
 export function CreatorScreen({
   config,
@@ -34,7 +32,6 @@ export function CreatorScreen({
   onOpenSanctuary3D,
   onOpenTheater3D,
   onOpenMusic,
-  onOpenVoiceOracle,
   onStartNew,
   onContinueSave,
 }: CreatorScreenProps) {
@@ -220,14 +217,6 @@ export function CreatorScreen({
               >
                 <Music className="w-4 h-4" />
                 <span>Ocarina</span>
-              </button>
-              <button
-                type="button"
-                onClick={onOpenVoiceOracle}
-                className="min-h-[40px] px-3 py-1.5 flex items-center gap-1.5 rounded-lg border border-[#3a4a5a] bg-[#0e141a] text-xs font-semibold text-[#bfd8ec] hover:border-[#8fb4d0] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-[#8fb4d0]"
-              >
-                <Mic className="w-4 h-4" />
-                <span>Oráculo Voz</span>
               </button>
               <button
                 type="button"
